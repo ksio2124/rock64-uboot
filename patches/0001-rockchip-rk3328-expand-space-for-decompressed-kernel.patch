@@ -1,6 +1,6 @@
-From d2d7f26bda6855c6cb1e3a5e685f5edf7c0a69d6 Mon Sep 17 00:00:00 2001
+From 062b9137b4c3a83c2a1ff909b0ca4e6df884394f Mon Sep 17 00:00:00 2001
 From: Jack <jack@ksio2124.com>
-Date: Sat, 26 Dec 2026 12:49:56 -0800
+Date: Tue, 29 Dec 2026 18:59:03 -0800
 Subject: [PATCH] rockchip: rk3328: expand space for decompressed kernel
 
 Fix the following error on a ROCK64 v2 (4 GiB RAM) booting a large
@@ -24,10 +24,11 @@ The same problem was fixed for rk35xx and rk3399 by:
   commit ddb3d7e635c4 ("rockchip: rk3399: expand space for decompressed
   kernel")
 
-Note: not yet hardware-tested with a rebuilt U-Boot image; reported
-against U-Boot 2026.10 on ROCK64 v2 (4 GiB).
+Tested on a ROCK64 v2 (4 GiB RAM) with a rebuilt U-Boot 2027.01-rc5
+image booting NixOS (Linux 6.18.60).
 
 Signed-off-by: Jack <jack@ksio2124.com>
+Tested-by: Jack <jack@ksio2124.com>
 ---
  include/configs/rk3328_common.h | 16 ++++++++--------
  1 file changed, 8 insertions(+), 8 deletions(-)

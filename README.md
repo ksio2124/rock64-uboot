@@ -112,6 +112,38 @@ Outputs appear in `./result/`: `idbloader.img`, `u-boot.itb`, `u-boot-rockchip.b
    ```
    Outputs in the build tree: `idbloader.img`, `u-boot.itb`, `u-boot-rockchip.bin`, `u-boot-rockchip-spi.bin`.
 
+## Installing NixOS on a microSD card or USB flash drive
+
+With this updated U-Boot installed (either in **SPI flash** or on a microSD card), the ROCK64 can boot standard `aarch64-linux` NixOS images directly from a **microSD card** or a **USB flash drive / USB SSD** (note: USB boot requires U-Boot in SPI flash or on a microSD card first, since the RK3328 BootROM does not boot directly from USB storage).
+
+### 1. Download a NixOS `aarch64` image
+- Guide: [NixOS on ARM / PINE64 ROCK64](https://wiki.nixos.org/wiki/NixOS_on_ARM/PINE64_ROCK64)
+- Installation images: [NixOS on ARM / Installation](https://wiki.nixos.org/wiki/NixOS_on_ARM/Installation)
+- Latest unstable `aarch64-linux` SD image build (Hydra): [nixos.sd_image_new_kernel.aarch64-linux](https://hydra.nixos.org/job/nixos/unstable/nixos.sd_image_new_kernel.aarch64-linux/latest-finished)
+
+*(For Debian/Ubuntu instead of NixOS, grab a ready-made image from [Armbian ROCK64](https://armbian.com/boards/rock64).)*
+
+### 2. Decompress and write the image to SD card or USB drive
+Replace `/dev/sdX` with your target microSD card or USB flash drive (**double-check with `lsblk` — this erases the entire drive**). Unmount any mounted partitions first (`sudo umount /dev/sdX* 2>/dev/null || true`).
+
+```sh
+# If downloaded as .img.zst (Hydra images are zstd-compressed):
+zstd -d nixos-image-sd-card-*.img.zst
+
+# Write to the microSD card or USB flash drive:
+sudo dd if=nixos-image-sd-card-*.img of=/dev/sdX bs=4M conv=fsync status=progress
+sync
+```
+
+*(You can also stream directly without saving the decompressed file: `zstd -dc nixos-image-sd-card-*.img.zst | sudo dd of=/dev/sdX bs=4M conv=fsync status=progress && sync`.)*
+
+### 3. Booting the image
+- **If using a USB flash drive (with updated U-Boot in SPI flash):** Plug the USB drive into a USB port (avoid leaving a conflicting bootable microSD card inserted, or select the USB boot target from the U-Boot prompt) and power on.
+- **If using a microSD card:**
+  - If you already flashed this updated U-Boot to **SPI flash**, just insert the microSD card and power on.
+  - If SPI flash is empty (or bypassed), write the U-Boot bootloader onto the same microSD card using the **Flashing to an SD card (or eMMC)** section below after writing the NixOS image.
+- **Headless / serial console tip:** On the image's boot partition, ensure `/boot/extlinux/extlinux.conf` includes `console=ttyS2,1500000n8` (U-Boot serial runs at `1500000` baud `8N1`).
+
 ## Flashing to an SD card (or eMMC)
 
 > Verify your target device with `lsblk` and confirm partition 1 starts after sector **`18500`** (`sudo fdisk -l /dev/sdX`). Unmount all partitions on `/dev/sdX` first.
@@ -155,9 +187,8 @@ printenv scriptaddr pxefile_addr_r kernel_addr_r kernel_comp_addr_r kernel_comp_
 
 ## Hardware validation status
 
-- The memory-layout patch is formatted against upstream U-Boot `2027.01-rc5` and passed `scripts/checkpatch.pl` with `0 errors, 0 warnings`.
-- The earlier local address workaround (`ramdisk_addr_r=0x10000000`, `fdt_addr_r=0x20000000`) was hardware-tested on a 4 GiB ROCK64 v2 booting NixOS Linux `6.18.60`.
-- The unified `rk3399`/`rk35xx`-aligned layout (`0x12000000` / `0x12100000` / `0x12180000`) is **build-verified**; hardware cold-boot testing on ROCK64 v2 is in progress.
+- The memory-layout patch is formatted against upstream U-Boot `2027.01-rc5`, passed `scripts/checkpatch.pl` with `0 errors, 0 warnings`, and was sent upstream to `u-boot@lists.u-boot-project.org` (Message-ID: `<20261230030118.418535-1-jack@ksio2124.com>`).
+- **Hardware-tested:** The rebuilt U-Boot `2027.01-rc5` image with the unified `rk3399`/`rk35xx`-aligned layout (`0x12000000` / `0x12100000` / `0x12180000`) was tested on a 4 GiB ROCK64 v2 booting NixOS (Linux `6.18.60`) and works cleanly.
 
 ## License
 
